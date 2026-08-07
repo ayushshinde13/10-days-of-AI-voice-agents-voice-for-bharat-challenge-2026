@@ -105,11 +105,11 @@ export function AudioVisualizer({
       return (
         <motion.div className={className} {...props}>
           <MotionAgentAudioVisualizerRadial
-            size="xl"
+            size="lg"
             state={state}
             color={audioVisualizerColor}
             audioTrack={audioTrack}
-            radius={audioVisualizerRadialRadius}
+            radius={undefined}
             barCount={audioVisualizerRadialBarCount}
             className="size-[450px]"
           />
