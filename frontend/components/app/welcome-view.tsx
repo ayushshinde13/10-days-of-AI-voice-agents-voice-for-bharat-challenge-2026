@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import styles from './welcome-view.module.css';
 
 function WelcomeImage() {
   return (
@@ -29,37 +30,78 @@ export const WelcomeView = ({
   ref,
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
   return (
-    <div ref={ref}>
-      <section className="bg-background flex flex-col items-center justify-center text-center">
-        <WelcomeImage />
+    <div ref={ref} className={styles.content}>
+      <nav className={styles.nav}>
+        <div className={styles.brand}>
+          <span className={styles.brandDot}></span>Sadie
+        </div>
+        <div className={styles.links}>
+          <span>About</span>
+          <span>How it works</span>
+          <span>Practice</span>
+        </div>
+        <div className={styles.right}>
+          <span>EN / HI</span>
+          <span className={styles.toggle}>
+            <i></i> AI Tutor
+          </span>
+        </div>
+      </nav>
 
-        <p className="text-foreground max-w-prose pt-1 leading-6 font-medium">
-          Chat live with your voice AI agent
+      <main className={styles.main}>
+        <h1 className={styles.h1}>
+          Real fluency begins with <em>real conversations.</em>
+        </h1>
+        <p className={styles.sub}>
+          Skip the memorization. Talk naturally with Sadie, explore everyday topics, and build confidence one conversation at a time.
         </p>
+        <div className={styles.hello}>Hello, Ayush.</div>
+        <div className={styles.ready}>Ready to talk? Pick a topic and let the conversation flow.</div>
 
-        <Button
-          size="lg"
-          onClick={onStartCall}
-          className="mt-6 w-64 rounded-full font-mono text-xs font-bold tracking-wider uppercase"
-        >
-          {startButtonText}
-        </Button>
-      </section>
+        <div className={styles.conversationContext}>
+          <div className={styles.contextTitle}>What should we talk about?</div>
+          <div className={styles.contextText}>
+            “Apne day ke baare mein batao, college kaisa raha, kya seekha,
+            ya simply apne plans share karo. Hinglish aur Hindi mix karna bilkul okay hai.”
+          </div>
+          <div className={styles.conversationExamples}>
+            <span>“My day was surprisingly productive.”</span>
+            <span>“I have been working on a new project.”</span>
+            <span>“I want to improve my communication skills.”</span>
+          </div>
+        </div>
 
-      <div className="fixed bottom-5 left-0 flex w-full items-center justify-center">
-        <p className="text-muted-foreground max-w-prose pt-1 text-xs leading-5 font-normal text-pretty md:text-sm">
-          Need help getting set up? Check out the{' '}
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://docs.livekit.io/agents/start/voice-ai/"
-            className="underline"
+        {/* LiveKit Mic and Start Button replacing the custom mic wrap */}
+        <div className="flex flex-col items-center justify-center mt-6">
+          <WelcomeImage />
+          <p className="text-white max-w-prose pt-1 leading-6 font-medium text-sm">
+            Chat live with your voice AI agent
+          </p>
+          <Button
+            size="lg"
+            onClick={onStartCall}
+            className="mt-6 w-64 rounded-full font-mono text-xs font-bold tracking-wider uppercase bg-white/10 hover:bg-white/20 text-white border border-white/20 shadow-[0_0_20px_rgba(80,200,255,0.12)]"
           >
-            Voice AI quickstart
-          </a>
-          .
-        </p>
-      </div>
+            {startButtonText}
+          </Button>
+        </div>
+
+        <div className={styles.chips}>
+          <span className={styles.chip}>English</span>
+          <span className={styles.chip}>English</span>
+          <span className={styles.chip}>Hindi</span>
+        </div>
+
+        <div className={styles.glass}>
+          <div className={styles.label}>SADIE</div>
+          <div className={styles.quote}>
+            “Hey Ayush! Aaj kuch interesting baat karte hain. Tum ready ho?”
+          </div>
+        </div>
+        <div className={styles.mode}>Practice Mode · Beginner</div>
+      </main>
+
+      <div className={styles.status}>AI CONVERSATION CORE · LIVE</div>
     </div>
   );
 };

@@ -1,0 +1,205 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 52%, rgba(75, 170, 255, 0.12), transparent 28%),
+    linear-gradient(180deg, #06131c 0%, #07131b 45%, #02070b 100%);
+  z-index: -1; /* place behind everything */
+}
+
+/* Moving cloud / nebula layers */
+.cloud {
+  position: absolute;
+  inset: -20%;
+  filter: blur(35px);
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse at 20% 45%, rgba(125, 210, 255, 0.42), transparent 20%),
+    radial-gradient(ellipse at 65% 28%, rgba(180, 230, 255, 0.22), transparent 24%),
+    radial-gradient(ellipse at 82% 68%, rgba(30, 110, 170, 0.34), transparent 25%),
+    radial-gradient(ellipse at 40% 78%, rgba(110, 180, 240, 0.2), transparent 22%);
+  animation: cloudMove 24s ease-in-out infinite alternate;
+}
+.cloudTwo {
+  opacity: 0.35;
+  filter: blur(55px);
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+  transform: scale(1.2);
+}
+@keyframes cloudMove {
+  from { transform: translate3d(-5%, 2%, 0) scale(1); }
+  to { transform: translate3d(7%, -4%, 0) scale(1.13); }
+}
+
+/* Detailed fictional arc-reactor-inspired core */
+.reactor {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: min(55vw, 620px);
+  height: min(55vw, 620px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  opacity: 0.82;
+  pointer-events: none;
+  filter: drop-shadow(0 0 25px rgba(67, 190, 255, 0.16));
+}
+
+.outerRing, .energyRing {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.outerRing {
+  inset: 2%;
+  border: 2px solid rgba(181, 232, 255, 0.28);
+  box-shadow: 0 0 25px rgba(65, 184, 255, 0.12), inset 0 0 25px rgba(65, 184, 255, 0.08);
+}
+.outerRing2 {
+  inset: 8%;
+  border: 1px solid rgba(122, 211, 255, 0.38);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  animation: spin 16s linear infinite reverse;
+}
+
+.energyRing1 {
+  inset: 17%;
+  border: 2px solid rgba(102, 208, 255, 0.36);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  animation: spin 10s linear infinite;
+}
+.energyRing2 {
+  inset: 27%;
+  border: 1px dashed rgba(196, 240, 255, 0.42);
+  animation: spin 18s linear infinite reverse;
+}
+.energyRing3 {
+  inset: 37%;
+  border: 2px solid rgba(91, 202, 255, 0.42);
+  border-top-color: transparent;
+  animation: spin 7s linear infinite;
+}
+
+/* Triangular mechanical geometry */
+.triangle, .triangle2 {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38%;
+  height: 38%;
+  transform: translate(-50%, -50%);
+  clip-path: polygon(50% 0%, 100% 86%, 0% 86%);
+  border: 2px solid rgba(151, 228, 255, 0.4);
+  background: rgba(70, 180, 235, 0.035);
+  box-shadow: 0 0 20px rgba(80, 200, 255, 0.12);
+  animation: trianglePulse 3s ease-in-out infinite;
+}
+.triangle2 {
+  width: 28%;
+  height: 28%;
+  transform: translate(-50%, -50%) rotate(180deg);
+  border-color: rgba(215, 246, 255, 0.28);
+  animation: trianglePulse 3s ease-in-out infinite reverse;
+}
+@keyframes trianglePulse {
+  0%, 100% { opacity: 0.55; filter: brightness(0.9); }
+  50% { opacity: 1; filter: brightness(1.35); }
+}
+
+.reactorSpokes {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(185, 235, 255, 0.35) 0deg 1deg,
+    transparent 1deg 30deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 0 58%, #000 59% 61%, transparent 62%);
+  mask: radial-gradient(circle, transparent 0 58%, #000 59% 61%, transparent 62%);
+  animation: spin 30s linear infinite;
+}
+
+.coreGlow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 23%;
+  height: 23%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 5%, #d5f6ff 10%, #65d2ff 28%, rgba(53, 177, 255, 0.28) 55%, transparent 72%);
+  box-shadow: 0 0 28px #72d8ff, 0 0 70px rgba(62, 190, 255, 0.75), 0 0 130px rgba(62, 190, 255, 0.35);
+  animation: corePulse 1.8s ease-in-out infinite;
+}
+
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9%;
+  height: 9%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #f7fdff;
+  box-shadow: 0 0 12px #fff, 0 0 30px #7bdcff;
+  z-index: 2;
+}
+
+@keyframes corePulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.88); filter: brightness(0.9); }
+  50% { transform: translate(-50%, -50%) scale(1.12); filter: brightness(1.45); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.beam {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: 2px;
+  height: 100vh;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(transparent, rgba(116, 211, 255, 0.25), transparent);
+  box-shadow: 0 0 35px rgba(74, 190, 255, 0.18);
+  pointer-events: none;
+}
+
+/* tiny moving particles */
+.particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.p {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #dff7ff;
+  opacity: 0.5;
+  animation: float linear infinite;
+}
+@keyframes float {
+  from { transform: translateY(110vh) translateX(0); opacity: 0; }
+  15% { opacity: 0.6; }
+  85% { opacity: 0.5; }
+  to { transform: translateY(-15vh) translateX(80px); opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  .reactor {
+    width: 100vw;
+    height: 100vw;
+  }
+}
