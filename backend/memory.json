@@ -1,0 +1,28 @@
+{
+  "Ayush_Blackstone": {
+    "user_id": "Ayush_Blackstone",
+    "name": "Ayush",
+    "language_preference": "English",
+    "facts": {
+      "learning_level": "beginner",
+      "topics_covered": [
+        "technology"
+      ],
+      "mistakes": []
+    },
+    "last_interaction": "2026-08-09T13:31:11.630761"
+  },
+  "Ayush_Raipur": {
+    "user_id": "Ayush_Raipur",
+    "name": "Ayush",
+    "language_preference": "English",
+    "facts": {
+      "learning_level": "beginner",
+      "topics_covered": [
+        "development"
+      ],
+      "mistakes": []
+    },
+    "last_interaction": "2026-08-09T22:10:50.978151"
+  }
+}
