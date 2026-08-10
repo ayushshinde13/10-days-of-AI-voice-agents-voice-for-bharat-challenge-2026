@@ -43,7 +43,7 @@ export function App({ appConfig }: AppProps) {
     <AgentSessionProvider session={session}>
       <AppSetup />
       <AnimatedBackground />
-      <main className="relative grid h-svh grid-cols-1 place-content-center z-10">
+      <main className="relative flex min-h-svh flex-col items-center justify-center z-10 py-6">
         <ViewController appConfig={appConfig} />
       </main>
       <StartAudioButton label="Start Audio" />
