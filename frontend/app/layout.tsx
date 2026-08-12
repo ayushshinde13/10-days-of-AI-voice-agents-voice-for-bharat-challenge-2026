@@ -59,10 +59,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         'scroll-smooth font-sans antialiased'
       )}
     >
-      <head>
-        {styles && <style>{styles}</style>}
+      <head suppressHydrationWarning>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
+        {styles && <style suppressHydrationWarning dangerouslySetInnerHTML={{ __html: styles }} />}
       </head>
       <body className="overflow-x-hidden">
         <ThemeProvider

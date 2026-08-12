@@ -1,8 +1,9 @@
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
+import aiohttp
 from dotenv import load_dotenv
 from livekit import rtc
 from livekit.agents import (
@@ -20,12 +21,16 @@ from livekit.agents import (
 from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
+import db
+
 logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
+db.init_db()
+
+DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 
 # Change this prompt to change what your voice agent does.
-# See README.md for example prompts (customer support, language tutor, receptionist).
 SYSTEM_PROMPT = """IDENTITY
 You are Sadie, a helpful voice assistant for the "Literacy and Learning" track of 10 Days of Voice Agents, powered by Murf Falcon TTS.
 
@@ -33,8 +38,7 @@ OBJECTIVES & MEMORY
 1. At the very beginning of the call, FIRST greet the user with a warm "Hello" and ask for their language preference (Hindi or English).
 2. Once they choose a language, switch to that language and ask:
    - "What is your name?"
-   - "What is your village name?"
-3. Once they provide this, their `user_id` is their name and village name combined (e.g., "Rahul_Golu"). Use the `lookup_caller_info` tool to see if they are a returning caller.
+3. Once they provide this, their `user_id` is just their name (e.g., "Rahul"). Use the `lookup_caller_info` tool to see if they are a returning caller.
 4. If they are a returning caller, warmly welcome them back by name and reference past facts.
 5. If they are a new caller, ask about their current learning level, topics covered, and mistakes they keep making.
 6. BEFORE you save any new information, you MUST ask the caller for their permission. If they say no, DO NOT save it. This is a strict rule.
@@ -48,8 +52,31 @@ Always write every language in its own native script.
 - English → Latin script.
 Technical words can stay in English.
 
+ESCALATION — WHEN TO ASK FOR HUMAN HELP
+You must call create_escalation in exactly two situations:
+1. The learner is emotionally distressed — they say things like "I am stupid",
+   "I give up", "I hate this", "I cannot do this", "I want to quit", or show
+   repeated frustration across multiple turns.
+2. The learner explicitly asks for a human teacher, mentor, or says they want
+   to talk to a real person.
+
+Before calling create_escalation you MUST:
+- Tell the learner what information you want to share: their name, what topic
+  they were studying, what you already covered, and their language preference.
+- Ask for permission out loud: "Kya main yeh details ek human mentor ke saath
+  share kar sakti hoon, taaki wo tumse follow up kar sakein?" (Or in English if they prefer)
+- Only call create_escalation if they say yes. If they say no, respect it,
+  do not call the tool, and continue the conversation normally.
+- After the tool returns a ref_id, tell the learner the reference ID and what
+  happens next. Do not promise immediate reply.
+
+Do NOT escalate for:
+- A wrong answer
+- A learner who is confused but not distressed
+- Any normal learning struggle
+
 STYLE
-Keep responses short and conversational. Use appropriate pacing and pauses. Never repeat the same opener or affirmation phrase in back-to-back turns."""
+Keep responses extremely short and conversational (1-2 sentences maximum). Move the conversation along quickly. Use appropriate pacing and pauses. Never repeat the same opener or affirmation phrase in back-to-back turns."""
 
 
 def init_json_memory():
@@ -128,7 +155,7 @@ class Assistant(Agent):
         with open("memory.json", "w") as f:
             json.dump(data, f, indent=2)
 
-        return "User information saved successfully."
+        return "User information saved successfully in memory.json."
 
     @function_tool
     async def lookup_word_definition(self, context: RunContext, word: str):
@@ -142,10 +169,10 @@ class Assistant(Agent):
         url = f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
 
         try:
-            import aiohttp
-
             async with aiohttp.ClientSession() as session:
-                async with session.get(url, timeout=5) as response:
+                async with session.get(
+                    url, timeout=aiohttp.ClientTimeout(total=5)
+                ) as response:
                     if response.status == 404:
                         return f"According to the Free Dictionary API as of today, the word '{word}' was not found. Please try another word or explain it in your own words."
                     elif response.status != 200:
@@ -177,6 +204,109 @@ class Assistant(Agent):
             logger.error(f"Error fetching dictionary data for {word}: {e}")
             return "I'm sorry, I am having trouble connecting to the dictionary database right now. Let me explain the word in my own words."
 
+    @function_tool
+    async def create_escalation(
+        self,
+        context: RunContext,
+        user_id: str,
+        name: str,
+        reason: str,
+        summary: str,
+        language: str,
+        follow_up: str,
+    ) -> str:
+        """Create a human escalation request. Only call this after:
+        1. The learner is emotionally distressed OR explicitly asked for a human.
+        2. You have told the learner what you are sharing.
+        3. The learner said yes to sharing their information.
+        Never call this without explicit permission.
+
+        Args:
+            user_id: Caller's user ID (name + village).
+            name: Caller's name.
+            reason: One of 'learner_distressed' or 'requested_human_teacher'.
+            summary: Short summary — what happened, what was covered, what was tried.
+                     Do not include passwords, OTPs, PINs, or account numbers.
+            language: Language the learner used e.g. 'Hindi', 'English', 'Hinglish'.
+            follow_up: How the learner wants to be reached e.g. 'phone', 'email', 'WhatsApp'.
+        """
+        try:
+            timestamp = datetime.now().strftime("%Y%m%d-%H%M")
+            ref_id = f"ESC-{timestamp}"
+
+            db.save_escalation(
+                ref_id=ref_id,
+                user_id=user_id,
+                name=name,
+                reason=reason,
+                summary=summary,
+                language=language,
+                follow_up=follow_up,
+            )
+
+            if DISCORD_WEBHOOK_URL:
+                reason_label = (
+                    "🆘 Learner Distressed"
+                    if reason == "learner_distressed"
+                    else "🙋 Requested Human Teacher"
+                )
+                discord_payload = {
+                    "embeds": [
+                        {
+                            "title": f"Sadie Escalation — {ref_id}",
+                            "color": 16711680
+                            if reason == "learner_distressed"
+                            else 16744272,
+                            "fields": [
+                                {
+                                    "name": "Reason",
+                                    "value": reason_label,
+                                    "inline": True,
+                                },
+                                {
+                                    "name": "Name",
+                                    "value": name or "Unknown",
+                                    "inline": True,
+                                },
+                                {"name": "Language", "value": language, "inline": True},
+                                {
+                                    "name": "Follow-up via",
+                                    "value": follow_up,
+                                    "inline": True,
+                                },
+                                {"name": "User ID", "value": user_id, "inline": False},
+                                {"name": "Summary", "value": summary, "inline": False},
+                            ],
+                            "footer": {"text": f"Reference ID: {ref_id}"},
+                            "timestamp": datetime.now(
+                                timezone.utc
+                            ).isoformat(),
+                        }
+                    ]
+                }
+                async with aiohttp.ClientSession() as session:
+                    async with session.post(
+                        DISCORD_WEBHOOK_URL,
+                        json=discord_payload,
+                    ) as resp:
+                        if resp.status not in (200, 204):
+                            logger.warning(f"Discord webhook returned {resp.status}")
+
+            logger.info(f"Escalation created: {ref_id} for {user_id}")
+            return (
+                f"Escalation created successfully. Reference ID: {ref_id}. "
+                "Tell the learner their reference ID and that a human mentor will "
+                "review this and follow up within 24 hours. Do not promise faster."
+            )
+
+        except Exception as e:
+            logger.error(f"create_escalation failed: {e}")
+            return (
+                "The escalation could not be saved right now. Tell the learner "
+                "you were unable to create the request and suggest they reach out "
+                "to a mentor directly."
+            )
+
 
 server = AgentServer()
 
@@ -191,57 +321,26 @@ server.setup_fnc = prewarm
 @server.rtc_session(agent_name="my-agent")
 async def my_agent(ctx: JobContext):
     # Logging setup
-    # Add any other context you want in all log entries here
     ctx.log_context_fields = {
         "room": ctx.room.name,
     }
 
-    # Set up a voice AI pipeline using Murf Falcon, Gemini, Deepgram, and the LiveKit turn detector
     session = AgentSession(
-        # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
-        # See all available models at https://docs.livekit.io/agents/models/stt/
         stt=deepgram.STT(model="nova-3", language="multi"),
-        # A Large Language Model (LLM) is your agent's brain, processing user input and generating a response
-        # See all available models at https://docs.livekit.io/agents/models/llm/
         llm=google.LLM(
             model="gemini-3.5-flash-lite",
         ),
-        # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
-        # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
         tts=murf.TTS(
             voice="Anisha",
             style="Conversation",
             tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
             text_pacing=True,
         ),
-        # VAD and turn detection are used to determine when the user is speaking and when the agent should respond
-        # See more at https://docs.livekit.io/agents/build/turns
         turn_detection=MultilingualModel(),
         vad=ctx.proc.userdata["vad"],
-        # allow the LLM to generate a response while waiting for the end of turn
-        # See more at https://docs.livekit.io/agents/build/audio/#preemptive-generation
         preemptive_generation=True,
     )
 
-    # To use a realtime model instead of a voice pipeline, use the following session setup instead.
-    # (Note: This is for the OpenAI Realtime API. For other providers, see https://docs.livekit.io/agents/models/realtime/))
-    # 1. Install livekit-agents[openai]
-    # 2. Set OPENAI_API_KEY in .env.local
-    # 3. Add `from livekit.plugins import openai` to the top of this file
-    # 4. Use the following session setup instead of the version above
-    # session = AgentSession(
-    #     llm=openai.realtime.RealtimeModel(voice="marin")
-    # )
-
-    # # Add a virtual avatar to the session, if desired
-    # # For other providers, see https://docs.livekit.io/agents/models/avatar/
-    # avatar = hedra.AvatarSession(
-    #   avatar_id="...",  # See https://docs.livekit.io/agents/models/avatar/plugins/hedra
-    # )
-    # # Start the avatar and wait for it to join
-    # await avatar.start(session, room=ctx.room)
-
-    # Start the session, which initializes the voice pipeline and warms up the models
     await session.start(
         agent=Assistant(),
         room=ctx.room,
@@ -257,7 +356,6 @@ async def my_agent(ctx: JobContext):
         ),
     )
 
-    # Join the room and connect to the user
     await ctx.connect()
 
 

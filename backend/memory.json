@@ -24,5 +24,19 @@
       "mistakes": []
     },
     "last_interaction": "2026-08-09T22:10:50.978151"
+  },
+  "Ayush": {
+    "user_id": "Ayush",
+    "name": "Ayush",
+    "language_preference": "English",
+    "facts": {
+      "learning_level": "Full Stack Dev",
+      "topics_covered": [
+        "Full Stack Dev",
+        "Backend"
+      ],
+      "mistakes": []
+    },
+    "last_interaction": "2026-08-12T21:43:33.801687"
   }
 }
