@@ -29,6 +29,7 @@ export const WelcomeView = ({
   onStartCall,
   ref,
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
+
   return (
     <div ref={ref} className={styles.content}>
       <nav className={styles.nav}>
@@ -85,6 +86,7 @@ export const WelcomeView = ({
             {startButtonText}
           </Button>
         </div>
+
 
         <div className={styles.chips}>
           <span className={styles.chip}>English</span>

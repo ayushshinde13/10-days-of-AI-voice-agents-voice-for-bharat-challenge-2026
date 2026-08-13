@@ -36,6 +36,10 @@ from livekit.agents import (
 )
 from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+from src.db import save_call_outcome
 
 logger = logging.getLogger("outbound-agent")
 
@@ -219,7 +223,9 @@ async def outbound_agent(ctx: JobContext):
                 wait_until_answered=True,
             )
         )
+        save_call_outcome(ctx.room.name, "success")
     except api.TwirpError as e:
+        save_call_outcome(ctx.room.name, "failed")
         logger.error(
             "call to %s was not answered: %s (%s)",
             phone_number,

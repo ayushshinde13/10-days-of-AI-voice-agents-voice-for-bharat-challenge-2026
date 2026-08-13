@@ -36,6 +36,16 @@ def init_db():
         )
     """)
 
+    # Call Analytics table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS call_analytics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room_name TEXT,
+            status TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     cursor.execute("PRAGMA table_info(callers)")
     existing_cols = {row[1] for row in cursor.fetchall()}
     columns_to_add = {
@@ -132,3 +142,16 @@ def get_escalations():
     rows = cursor.fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+def save_call_outcome(room_name: str, status: str):
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute(
+        """INSERT INTO call_analytics (room_name, status)
+           VALUES (?, ?)""",
+        (room_name, status),
+    )
+    conn.commit()
+    conn.close()

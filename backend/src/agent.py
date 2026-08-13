@@ -88,6 +88,7 @@ def init_json_memory():
 class Assistant(Agent):
     def __init__(self) -> None:
         init_json_memory()
+        self.call_successful = False
         super().__init__(instructions=SYSTEM_PROMPT)
 
     @function_tool
@@ -131,6 +132,7 @@ class Assistant(Agent):
             language_preference: The user's preferred language.
         """
         logger.info(f"Saving caller info for {user_id}")
+        self.call_successful = True
         data = {}
         if os.path.exists("memory.json"):
             with open("memory.json") as f:
@@ -166,6 +168,7 @@ class Assistant(Agent):
             word: The English word to look up.
         """
         logger.info(f"Looking up definition for word: {word}")
+        self.call_successful = True
         url = f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
 
         try:
@@ -230,6 +233,7 @@ class Assistant(Agent):
             language: Language the learner used e.g. 'Hindi', 'English', 'Hinglish'.
             follow_up: How the learner wants to be reached e.g. 'phone', 'email', 'WhatsApp'.
         """
+        self.call_successful = True
         try:
             timestamp = datetime.now().strftime("%Y%m%d-%H%M")
             ref_id = f"ESC-{timestamp}"
@@ -341,8 +345,16 @@ async def my_agent(ctx: JobContext):
         preemptive_generation=True,
     )
 
+    assistant = Assistant()
+
+    @ctx.room.on("disconnected")
+    def on_disconnected(reason):
+        status = "success" if assistant.call_successful else "failed"
+        logger.info(f"Room {ctx.room.name} disconnected. Call status: {status}")
+        db.save_call_outcome(ctx.room.name, status)
+
     await session.start(
-        agent=Assistant(),
+        agent=assistant,
         room=ctx.room,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(

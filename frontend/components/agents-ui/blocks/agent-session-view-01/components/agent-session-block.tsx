@@ -3,7 +3,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, type MotionProps, motion } from 'motion/react';
 import { useAgent, useSessionContext, useSessionMessages } from '@livekit/components-react';
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import { Doughnut } from 'react-chartjs-2';
 import { AgentChatTranscript } from '@/components/agents-ui/agent-chat-transcript';
+
+ChartJS.register(ArcElement, Tooltip, Legend);
 import {
   AgentControlBar,
   type AgentControlBarControls,
@@ -181,6 +185,27 @@ export function AgentSessionView_01({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
 
+  const [analytics, setAnalytics] = useState({ total: 0, successful: 0, failed: 0 });
+
+  useEffect(() => {
+    fetch('/api/analytics')
+      .then((res) => res.json())
+      .then((data) => setAnalytics(data))
+      .catch(console.error);
+  }, []);
+
+  const chartData = {
+    labels: ['Successful', 'Failed'],
+    datasets: [
+      {
+        data: [analytics.successful, analytics.failed],
+        backgroundColor: ['rgba(34, 197, 94, 0.8)', 'rgba(239, 68, 68, 0.8)'],
+        borderColor: ['rgba(34, 197, 94, 1)', 'rgba(239, 68, 68, 1)'],
+        borderWidth: 1,
+      },
+    ],
+  };
+
   const controls: AgentControlBarControls = {
     leave: true,
     microphone: true,
@@ -205,6 +230,40 @@ export function AgentSessionView_01({
       {...props}
     >
       <Fade top className="absolute inset-x-4 top-0 z-10 h-40" />
+
+      {/* Analytics Dashboard overlay */}
+      <div className="absolute top-4 left-4 z-50 bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl p-6 w-72 flex flex-col items-center shadow-lg">
+        <h2 className="text-xl font-bold text-white mb-6 text-center">Call Analytics</h2>
+        <div className="flex flex-col gap-6 w-full items-center">
+          
+          <div className="flex flex-col text-center">
+            <span className="text-sm text-gray-400">Total Calls</span>
+            <span className="text-5xl font-bold text-white">{analytics.total}</span>
+          </div>
+          
+          {analytics.total > 0 ? (
+            <div className="w-32 h-32">
+              <Doughnut data={chartData} options={{ cutout: '70%', plugins: { legend: { display: false } } }} />
+            </div>
+          ) : (
+            <div className="w-32 h-32 flex items-center justify-center text-gray-500 text-xs text-center border border-dashed border-gray-700 rounded-full">
+              No calls yet
+            </div>
+          )}
+          
+          <div className="flex flex-row w-full justify-around mt-2">
+            <div className="text-center">
+              <span className="text-sm text-green-400">Successful</span>
+              <span className="text-2xl font-bold text-green-400 block">{analytics.successful}</span>
+            </div>
+            <div className="text-center">
+              <span className="text-sm text-red-400">Failed</span>
+              <span className="text-2xl font-bold text-red-400 block">{analytics.failed}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* transcript */}
 
       <div className="absolute top-0 bottom-[135px] flex w-full flex-col md:bottom-[170px]">
