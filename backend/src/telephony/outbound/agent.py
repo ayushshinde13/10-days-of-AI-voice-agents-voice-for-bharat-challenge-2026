@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import os
+import sys
 
 from dotenv import load_dotenv
 from livekit import api, rtc
@@ -36,8 +37,7 @@ from livekit.agents import (
 )
 from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
-import sys
-import os
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 from src.db import save_call_outcome
 

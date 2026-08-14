@@ -38,5 +38,18 @@
       "mistakes": []
     },
     "last_interaction": "2026-08-12T21:43:33.801687"
+  },
+  "Rahul": {
+    "user_id": "Rahul",
+    "name": "Rahul",
+    "language_preference": "English",
+    "facts": {
+      "learning_level": "beginner",
+      "topics_covered": [
+        "English basics"
+      ],
+      "mistakes": []
+    },
+    "last_interaction": "2026-08-14T22:03:40.994548"
   }
 }

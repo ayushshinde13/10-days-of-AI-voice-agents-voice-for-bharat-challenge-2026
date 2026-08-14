@@ -22,6 +22,11 @@ from livekit.plugins import deepgram, google, murf, noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 import db
+from specialists import (
+    FullStackSpecialistAgent,
+    GrammarSpecialistAgent,
+    MathsSpecialistAgent,
+)
 
 logger = logging.getLogger("agent")
 
@@ -74,6 +79,13 @@ Do NOT escalate for:
 - A wrong answer
 - A learner who is confused but not distressed
 - Any normal learning struggle
+
+SPECIALIST HANDOFF
+You have three specialists available:
+- transfer_to_grammar_specialist: for deep-dive English grammar rules, complex tenses, passive voice, clause analysis, and advanced sentence structure.
+- transfer_to_maths_specialist: for mental math practice, arithmetic word problems, multiplication tables, and numerical literacy drills.
+- transfer_to_fullstack_specialist: for full stack web development, React, Next.js, Node.js, Python, REST APIs, databases, and web architecture.
+Call the matching tool only when the learner's request clearly needs that specialist. Do not hand off for anything you can answer yourself at your normal conversational teaching level.
 
 STYLE
 Keep responses extremely short and conversational (1-2 sentences maximum). Move the conversation along quickly. Use appropriate pacing and pauses. Never repeat the same opener or affirmation phrase in back-to-back turns."""
@@ -143,7 +155,7 @@ class Assistant(Agent):
 
         try:
             facts_dict = json.loads(facts) if isinstance(facts, str) else facts
-        except:
+        except Exception:
             facts_dict = facts
 
         data[user_id] = {
@@ -172,10 +184,12 @@ class Assistant(Agent):
         url = f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
 
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
+            async with (
+                aiohttp.ClientSession() as session,
+                session.get(
                     url, timeout=aiohttp.ClientTimeout(total=5)
-                ) as response:
+                ) as response,
+            ):
                     if response.status == 404:
                         return f"According to the Free Dictionary API as of today, the word '{word}' was not found. Please try another word or explain it in your own words."
                     elif response.status != 200:
@@ -288,11 +302,13 @@ class Assistant(Agent):
                         }
                     ]
                 }
-                async with aiohttp.ClientSession() as session:
-                    async with session.post(
+                async with (
+                    aiohttp.ClientSession() as session,
+                    session.post(
                         DISCORD_WEBHOOK_URL,
                         json=discord_payload,
-                    ) as resp:
+                    ) as resp,
+                ):
                         if resp.status not in (200, 204):
                             logger.warning(f"Discord webhook returned {resp.status}")
 
@@ -310,6 +326,60 @@ class Assistant(Agent):
                 "you were unable to create the request and suggest they reach out "
                 "to a mentor directly."
             )
+
+    @function_tool
+    async def transfer_to_grammar_specialist(self, context: RunContext):
+        """Transfer the learner to the English Grammar & Sentence Structure Specialist.
+        Use this only when the learner wants deep explanations or practice on advanced
+        grammar rules, complex tenses, passive voice, clauses, or sentence structure.
+        Do not call this for simple English conversation or basic word definitions."""
+        await self.session.generate_reply(
+            instructions=(
+                "Tell the learner in one short sentence, in the same "
+                "language they've been using, that you're connecting them "
+                "to Sadie's English Grammar specialist."
+            )
+        )
+        self.call_successful = True
+        return GrammarSpecialistAgent(
+            chat_ctx=self.chat_ctx.copy(exclude_instructions=True)
+        )
+
+    @function_tool
+    async def transfer_to_maths_specialist(self, context: RunContext):
+        """Transfer the learner to the Spoken Math & Arithmetic Specialist.
+        Use this only when the learner wants to practice math, mental calculations,
+        word problems, multiplication tables, or numerical literacy.
+        Do not call this for general English language practice."""
+        await self.session.generate_reply(
+            instructions=(
+                "Tell the learner in one short sentence, in the same "
+                "language they've been using, that you're connecting them "
+                "to Sadie's Spoken Math specialist."
+            )
+        )
+        self.call_successful = True
+        return MathsSpecialistAgent(
+            chat_ctx=self.chat_ctx.copy(exclude_instructions=True)
+        )
+
+    @function_tool
+    async def transfer_to_fullstack_specialist(self, context: RunContext):
+        """Transfer the learner to the Full Stack Web Development Specialist.
+        Use this only when the learner asks about web development, frontend/backend
+        frameworks (React, Next.js, Node.js, FastAPI), databases, APIs, or coding architecture.
+        Do not call this for general English language or basic math questions."""
+        await self.session.generate_reply(
+            instructions=(
+                "Tell the learner in one short sentence, in the same "
+                "language they've been using, that you're connecting them "
+                "to Sadie's Full Stack Web Development specialist."
+            )
+        )
+        self.call_successful = True
+        return FullStackSpecialistAgent(
+            chat_ctx=self.chat_ctx.copy(exclude_instructions=True)
+        )
 
 
 server = AgentServer()
@@ -349,9 +419,7 @@ async def my_agent(ctx: JobContext):
 
     @ctx.room.on("disconnected")
     def on_disconnected(reason):
-        status = "success" if assistant.call_successful else "failed"
-        logger.info(f"Room {ctx.room.name} disconnected. Call status: {status}")
-        db.save_call_outcome(ctx.room.name, status)
+        logger.info(f"Room {ctx.room.name} disconnected.")
 
     await session.start(
         agent=assistant,
@@ -369,6 +437,7 @@ async def my_agent(ctx: JobContext):
     )
 
     await ctx.connect()
+    assistant.call_successful = True
 
 
 if __name__ == "__main__":
